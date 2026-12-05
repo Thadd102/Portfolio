@@ -33,15 +33,15 @@ export default function Hero() {
       <div className="absolute bottom-10 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-        
+
         {/* LEFT COLUMN: Intro Text & Call to Actions (7 cols) */}
         <div className="lg:col-span-7 flex flex-col space-y-6 z-10 text-left">
-          
+
           {/* Status Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 text-xs sm:text-sm font-semibold w-fit backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>{profile.badgeText || "Available for work"}</span>
-            <Sparkles className="w-3.5 h-3.5 ml-1 text-sky-400" />
+
           </div>
 
           {/* Main Title */}
@@ -66,16 +66,16 @@ export default function Hero() {
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-4 pt-4">
-            <a 
-              href="#contact" 
+            <a
+              href="#contact"
               className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#ff3b30] to-rose-600 hover:from-[#e03126] hover:to-rose-700 text-white font-bold text-base shadow-lg shadow-red-500/25 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Let's Talk</span>
             </a>
-            
-            <a 
-              href="#projects" 
+
+            <a
+              href="#projects"
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 text-slate-900 dark:text-white font-semibold text-base transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 active:scale-95 cursor-pointer"
             >
               <span>View Portfolio</span>
@@ -130,7 +130,7 @@ export default function Hero() {
                 onError={(e) => { e.currentTarget.src = defaultProfile; }}
                 className="w-full h-auto object-contain transform hover:scale-105 transition-transform duration-500 drop-shadow-2xl"
               />
-              
+
               {/* Floating Role Pill Badge */}
               <div className="absolute bottom-14 left-2 sm:left-4 flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#090e1a]/95 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold shadow-xl backdrop-blur-md">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
