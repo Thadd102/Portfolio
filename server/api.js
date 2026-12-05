@@ -93,33 +93,38 @@ router.post('/messages', async (req, res) => {
 // ----------------------------------------------------
 
 router.post('/auth/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (!password) {
-    return res.status(400).json({ error: 'Password is required' });
-  }
-
-  const requestedUsername = (username && username.trim()) || 'admin';
-  const admin = await getAdminByUsername(requestedUsername);
-
-  if (!admin) {
-    return res.status(401).json({ error: 'Invalid credentials' });
-  }
-
-  if (!verifyPassword(password, admin.passwordHash)) {
-    return res.status(401).json({ error: 'Incorrect password' });
-  }
-
-  await updateAdminLogin(admin.username);
-
-  const token = createToken(admin.username);
-  res.json({
-    success: true,
-    token,
-    user: {
-      username: admin.username,
-      lastLogin: new Date().toISOString()
+  try {
+    const { username, password } = req.body || {};
+    if (!password) {
+      return res.status(400).json({ error: 'Password is required' });
     }
-  });
+
+    const requestedUsername = (username && username.trim()) || 'admin';
+    const admin = await getAdminByUsername(requestedUsername);
+
+    if (!admin) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    if (!verifyPassword(password, admin.passwordHash)) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    await updateAdminLogin(admin.username);
+
+    const token = createToken(admin.username);
+    res.json({
+      success: true,
+      token,
+      user: {
+        username: admin.username,
+        lastLogin: new Date().toISOString()
+      }
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Authentication service error. Please try again.' });
+  }
 });
 
 router.get('/auth/me', authMiddleware, async (req, res) => {

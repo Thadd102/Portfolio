@@ -1,9 +1,13 @@
 import crypto from 'crypto';
-import { readDb } from './db.js';
+import { readDb, DEFAULT_TOKEN_SECRET } from './db.js';
+
+function getTokenSecret() {
+  const db = readDb();
+  return db?.auth?.tokenSecret || DEFAULT_TOKEN_SECRET;
+}
 
 export function createToken(username) {
-  const db = readDb();
-  const secret = db.auth.tokenSecret;
+  const secret = getTokenSecret();
   const payload = {
     username,
     exp: Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 days expiration
@@ -20,8 +24,7 @@ export function verifyToken(token) {
   const [payloadStr, signature] = parts;
 
   try {
-    const db = readDb();
-    const secret = db.auth.tokenSecret;
+    const secret = getTokenSecret();
     const expectedSig = crypto.createHmac('sha256', secret).update(payloadStr).digest('hex');
 
     if (!crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSig, 'hex'))) {

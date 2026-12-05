@@ -23,8 +23,8 @@ app.use(express.static(path.join(__dirname, '../dist')));
 // API routes
 app.use('/api', apiRouter);
 
-// SPA fallback
-app.get('*', (req, res) => {
+// SPA fallback (Express 5 compatible)
+app.use((req, res) => {
   const distIndex = path.join(__dirname, '../dist/index.html');
   res.sendFile(distIndex);
 });
