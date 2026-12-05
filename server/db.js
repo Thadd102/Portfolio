@@ -536,6 +536,67 @@ export function readDb() {
   return cachedDb;
 }
 
+// Read fresh database from Neon PostgreSQL (for serverless consistency across instances)
+export async function readDbAsync() {
+  if (pool && isPostgresConnected) {
+    try {
+      const [secRes, msgRes] = await Promise.all([
+        pool.query('SELECT section, data FROM portfolio_data'),
+        pool.query('SELECT * FROM messages ORDER BY created_at DESC')
+      ]);
+
+      const db = readDb();
+      const updated = { ...db };
+
+      for (const row of secRes.rows) {
+        updated[row.section] = row.data;
+      }
+
+      updated.messages = msgRes.rows.map(m => ({
+        id: m.id,
+        name: m.name,
+        email: m.email,
+        subject: m.subject || '',
+        serviceCategory: m.service_category || '',
+        message: m.message,
+        read: Boolean(m.read),
+        createdAt: m.created_at ? new Date(m.created_at).toISOString() : new Date().toISOString()
+      }));
+
+      cachedDb = updated;
+      return cachedDb;
+    } catch (err) {
+      console.error("Error reading fresh data from Neon PostgreSQL:", err.message);
+    }
+  }
+  return readDb();
+}
+
+// Save a single portfolio section directly to Neon PostgreSQL and await completion
+export async function saveSectionAsync(section, value) {
+  const db = readDb();
+  db[section] = value;
+  cachedDb = db;
+  saveLocalDbFile(db);
+
+  if (pool) {
+    try {
+      await pool.query(`
+        INSERT INTO portfolio_data (section, data, updated_at)
+        VALUES ($1, $2, NOW())
+        ON CONFLICT (section) DO UPDATE
+        SET data = EXCLUDED.data,
+            updated_at = NOW();
+      `, [section, JSON.stringify(value)]);
+      isPostgresConnected = true;
+    } catch (err) {
+      console.error(`Error saving section "${section}" to Neon PostgreSQL:`, err.message);
+    }
+  }
+
+  return true;
+}
+
 // Save database with atomic update to cache, local file, and Neon PostgreSQL
 export function saveDb(data) {
   cachedDb = data;

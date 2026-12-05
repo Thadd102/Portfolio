@@ -5,7 +5,10 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { 
   readDb, 
+  readDbAsync,
   saveDb, 
+  saveDbAsync,
+  saveSectionAsync,
   verifyPassword, 
   hashPassword, 
   getAdminByUsername, 
@@ -51,8 +54,8 @@ const router = express.Router();
 // ----------------------------------------------------
 
 // Get all public portfolio content
-router.get('/public/data', (req, res) => {
-  const db = readDb();
+router.get('/public/data', async (req, res) => {
+  const db = await readDbAsync();
   // Exclude auth credentials and messages from public response
   const { auth, messages, ...publicData } = db;
   res.json({
@@ -171,8 +174,8 @@ router.post('/auth/change-credentials', authMiddleware, async (req, res) => {
 // ----------------------------------------------------
 
 // Get full dashboard data
-router.get('/admin/all', authMiddleware, (req, res) => {
-  const db = readDb();
+router.get('/admin/all', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const { auth, ...adminData } = db;
   res.json({
     success: true,
@@ -189,27 +192,25 @@ router.get('/admin/all', authMiddleware, (req, res) => {
 });
 
 // Update Profile
-router.put('/admin/profile', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/profile', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.profile = { ...db.profile, ...req.body };
-  saveDb(db);
+  await saveSectionAsync('profile', db.profile);
   res.json({ success: true, profile: db.profile });
 });
 
 // Update Socials
-router.put('/admin/socials', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/socials', authMiddleware, async (req, res) => {
   if (Array.isArray(req.body)) {
-    db.socials = req.body;
-    saveDb(db);
-    return res.json({ success: true, socials: db.socials });
+    await saveSectionAsync('socials', req.body);
+    return res.json({ success: true, socials: req.body });
   }
   res.status(400).json({ error: 'Socials must be an array' });
 });
 
 // Projects CRUD
-router.post('/admin/projects', authMiddleware, (req, res) => {
-  const db = readDb();
+router.post('/admin/projects', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const newProject = {
     id: `proj-${Date.now()}`,
     title: req.body.title || 'Untitled Project',
@@ -223,31 +224,31 @@ router.post('/admin/projects', authMiddleware, (req, res) => {
     details: req.body.details || ''
   };
   db.projects = [newProject, ...(db.projects || [])];
-  saveDb(db);
+  await saveSectionAsync('projects', db.projects);
   res.status(201).json({ success: true, project: newProject });
 });
 
-router.put('/admin/projects/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/projects/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const index = db.projects.findIndex(p => p.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Project not found' });
   }
   db.projects[index] = { ...db.projects[index], ...req.body, id: req.params.id };
-  saveDb(db);
+  await saveSectionAsync('projects', db.projects);
   res.json({ success: true, project: db.projects[index] });
 });
 
-router.delete('/admin/projects/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/projects/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.projects = db.projects.filter(p => p.id !== req.params.id);
-  saveDb(db);
+  await saveSectionAsync('projects', db.projects);
   res.json({ success: true, message: 'Project deleted' });
 });
 
 // Services CRUD
-router.post('/admin/services', authMiddleware, (req, res) => {
-  const db = readDb();
+router.post('/admin/services', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const nextNum = String((db.services?.length || 0) + 1).padStart(2, '0');
   const newService = {
     id: `srv-${Date.now()}`,
@@ -265,31 +266,31 @@ router.post('/admin/services', authMiddleware, (req, res) => {
     }
   };
   db.services = [...(db.services || []), newService];
-  saveDb(db);
+  await saveSectionAsync('services', db.services);
   res.status(201).json({ success: true, service: newService });
 });
 
-router.put('/admin/services/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/services/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const index = db.services.findIndex(s => s.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Service not found' });
   }
   db.services[index] = { ...db.services[index], ...req.body, id: req.params.id };
-  saveDb(db);
+  await saveSectionAsync('services', db.services);
   res.json({ success: true, service: db.services[index] });
 });
 
-router.delete('/admin/services/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/services/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.services = db.services.filter(s => s.id !== req.params.id);
-  saveDb(db);
+  await saveSectionAsync('services', db.services);
   res.json({ success: true, message: 'Service deleted' });
 });
 
 // Skills CRUD
-router.post('/admin/skills', authMiddleware, (req, res) => {
-  const db = readDb();
+router.post('/admin/skills', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const newSkill = {
     id: `sk-${Date.now()}`,
     name: req.body.name || 'New Skill',
@@ -298,31 +299,31 @@ router.post('/admin/skills', authMiddleware, (req, res) => {
     icon: req.body.icon || 'Code'
   };
   db.skills = [...(db.skills || []), newSkill];
-  saveDb(db);
+  await saveSectionAsync('skills', db.skills);
   res.status(201).json({ success: true, skill: newSkill });
 });
 
-router.put('/admin/skills/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/skills/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const index = db.skills.findIndex(s => s.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Skill not found' });
   }
   db.skills[index] = { ...db.skills[index], ...req.body, id: req.params.id };
-  saveDb(db);
+  await saveSectionAsync('skills', db.skills);
   res.json({ success: true, skill: db.skills[index] });
 });
 
-router.delete('/admin/skills/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/skills/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.skills = db.skills.filter(s => s.id !== req.params.id);
-  saveDb(db);
+  await saveSectionAsync('skills', db.skills);
   res.json({ success: true, message: 'Skill deleted' });
 });
 
 // Experience CRUD
-router.post('/admin/experience', authMiddleware, (req, res) => {
-  const db = readDb();
+router.post('/admin/experience', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const newExp = {
     id: `exp-${Date.now()}`,
     title: req.body.title || 'Role Title',
@@ -331,31 +332,31 @@ router.post('/admin/experience', authMiddleware, (req, res) => {
     description: req.body.description || ''
   };
   db.experience = [newExp, ...(db.experience || [])];
-  saveDb(db);
+  await saveSectionAsync('experience', db.experience);
   res.status(201).json({ success: true, experience: newExp });
 });
 
-router.put('/admin/experience/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/experience/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const index = db.experience.findIndex(e => e.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Experience not found' });
   }
   db.experience[index] = { ...db.experience[index], ...req.body, id: req.params.id };
-  saveDb(db);
+  await saveSectionAsync('experience', db.experience);
   res.json({ success: true, experience: db.experience[index] });
 });
 
-router.delete('/admin/experience/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/experience/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.experience = db.experience.filter(e => e.id !== req.params.id);
-  saveDb(db);
+  await saveSectionAsync('experience', db.experience);
   res.json({ success: true, message: 'Experience deleted' });
 });
 
 // Education CRUD
-router.post('/admin/education', authMiddleware, (req, res) => {
-  const db = readDb();
+router.post('/admin/education', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const newEdu = {
     id: `edu-${Date.now()}`,
     degree: req.body.degree || 'Degree / Certification',
@@ -364,65 +365,65 @@ router.post('/admin/education', authMiddleware, (req, res) => {
     description: req.body.description || ''
   };
   db.education = [newEdu, ...(db.education || [])];
-  saveDb(db);
+  await saveSectionAsync('education', db.education);
   res.status(201).json({ success: true, education: newEdu });
 });
 
-router.put('/admin/education/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/education/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const index = db.education.findIndex(e => e.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Education not found' });
   }
   db.education[index] = { ...db.education[index], ...req.body, id: req.params.id };
-  saveDb(db);
+  await saveSectionAsync('education', db.education);
   res.json({ success: true, education: db.education[index] });
 });
 
-router.delete('/admin/education/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/education/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.education = db.education.filter(e => e.id !== req.params.id);
-  saveDb(db);
+  await saveSectionAsync('education', db.education);
   res.json({ success: true, message: 'Education deleted' });
 });
 
 // Case Study
-router.put('/admin/case-study', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/case-study', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.caseStudy = { ...db.caseStudy, ...req.body };
-  saveDb(db);
+  await saveSectionAsync('caseStudy', db.caseStudy);
   res.json({ success: true, caseStudy: db.caseStudy });
 });
 
 // Contact Messages
-router.get('/admin/messages', authMiddleware, (req, res) => {
-  const db = readDb();
+router.get('/admin/messages', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   res.json({ success: true, messages: db.messages || [] });
 });
 
-router.put('/admin/messages/:id/read', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/messages/:id/read', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   const msg = (db.messages || []).find(m => m.id === req.params.id);
   if (msg) {
     msg.read = req.body.read !== undefined ? req.body.read : true;
-    saveDb(db);
+    await saveDbAsync(db);
     return res.json({ success: true, message: msg });
   }
   res.status(404).json({ error: 'Message not found' });
 });
 
-router.delete('/admin/messages/:id', authMiddleware, (req, res) => {
-  const db = readDb();
+router.delete('/admin/messages/:id', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.messages = (db.messages || []).filter(m => m.id !== req.params.id);
-  saveDb(db);
+  await saveDbAsync(db);
   res.json({ success: true, message: 'Message deleted' });
 });
 
 // Settings
-router.put('/admin/settings', authMiddleware, (req, res) => {
-  const db = readDb();
+router.put('/admin/settings', authMiddleware, async (req, res) => {
+  const db = await readDbAsync();
   db.settings = { ...db.settings, ...req.body };
-  saveDb(db);
+  await saveSectionAsync('settings', db.settings);
   res.json({ success: true, settings: db.settings });
 });
 
